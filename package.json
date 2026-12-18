@@ -1,0 +1,16 @@
+{
+  "name": "humtone",
+  "version": "0.1.0",
+  "description": "鼻歌を楽器の音に変換するWebアプリ (ブラウザだけで動作・依存ライブラリなし)",
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "keywords": ["music", "humming", "pitch-detection", "yin", "web-audio", "midi"],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}

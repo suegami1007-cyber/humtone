@@ -1,0 +1,2433 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HumTone | 鼻歌が楽器になる</title>
+  <meta name="description" content="マイクに向かってハミングすると、ピアノやギターやバイオリンの演奏に変わるWebアプリ。録音も変換もブラウザの中だけで完結します。">
+  <meta name="theme-color" content="#0d2b33">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --sea: #0d2b33;
+  --sea-2: #173f49;
+  --sea-3: #2f5964;
+  --celadon: #e1ebe7;
+  --celadon-2: #c6d7d1;
+  --paper: #f1dd9e;
+  --coral: #ff4d6d;
+  --cobalt: #2b59ff;
+  --muted: #476268;
+  --white: #fbfdfc;
+  --perf: 16px;
+  --font-display: "Dela Gothic One", "Hiragino Sans", "Yu Gothic", sans-serif;
+  --font-body: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--celadon);
+  color: var(--sea);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.75;
+}
+
+.page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 20px 56px;
+}
+
+h1, h2 { margin: 0; font-weight: 400; }
+
+h2 {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+}
+
+p { margin: 0; }
+
+button, select, input { font: inherit; color: inherit; }
+
+button { cursor: pointer; }
+
+:focus-visible {
+  outline: 3px solid var(--cobalt);
+  outline-offset: 3px;
+}
+
+/* ---------------------------------------------------------------- ヒーロー */
+
+.hero {
+  display: grid;
+  gap: 32px;
+  align-items: start;
+  padding-top: 12px;
+}
+
+h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2.7rem, 9vw, 5.2rem);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+}
+
+.lead {
+  max-width: 34em;
+  margin-top: 20px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.wave {
+  display: block;
+  width: min(520px, 100%);
+  height: auto;
+  margin-top: 20px;
+  overflow: visible;
+}
+
+.wave-line {
+  fill: none;
+  stroke: var(--coral);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+.holes circle { fill: var(--sea); }
+
+/* 開いた瞬間に一度だけ: 鼻歌の波が引かれ、その先に穴が打たれる */
+@media (prefers-reduced-motion: no-preference) {
+  .wave-line { animation: draw 1.5s cubic-bezier(.5, 0, .2, 1) both; }
+  .holes circle { animation: punch 0.25s ease-out both; transform-box: fill-box; transform-origin: center; }
+  .holes circle:nth-child(1) { animation-delay: 1.4s; }
+  .holes circle:nth-child(2) { animation-delay: 1.5s; }
+  .holes circle:nth-child(3) { animation-delay: 1.6s; }
+  .holes circle:nth-child(4) { animation-delay: 1.7s; }
+  .holes circle:nth-child(5) { animation-delay: 1.8s; }
+  .holes circle:nth-child(6) { animation-delay: 1.9s; }
+}
+
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes punch { from { transform: scale(0); } to { transform: scale(1); } }
+
+/* ---------------------------------------------------------------- コンソール */
+
+.console {
+  background: var(--sea);
+  color: var(--white);
+  padding: 24px 20px 22px;
+  border-radius: 28px;
+}
+
+.console h2 {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--celadon-2);
+  margin-bottom: 10px;
+}
+
+.console h2:not(:first-child) { margin-top: 26px; }
+
+.console :focus-visible { outline-color: var(--paper); }
+
+.insts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 8px;
+}
+
+.inst {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 4px 8px;
+  background: var(--sea-2);
+  border: 0;
+  border-radius: 14px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.inst-icon { font-size: 1.6rem; line-height: 1.3; }
+
+.inst:hover { background: var(--sea-3); }
+
+.inst[aria-checked="true"] {
+  background: var(--paper);
+  color: var(--sea);
+}
+
+.rec-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.rec {
+  position: relative;
+  flex: none;
+  width: 112px;
+  height: 112px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--coral);
+  color: var(--white);
+  border: 0;
+  border-radius: 50%;
+  font-weight: 700;
+  font-size: 0.95rem;
+  transition: border-radius 0.2s ease, background-color 0.2s ease;
+}
+
+.rec-mark {
+  width: 18px;
+  height: 18px;
+  background: var(--white);
+  border-radius: 50%;
+  transition: border-radius 0.2s ease;
+}
+
+.rec:disabled { opacity: 0.5; cursor: progress; }
+
+.rec.is-on { border-radius: 30px; background: #d92f50; }
+.rec.is-on .rec-mark { border-radius: 3px; }
+
+.rec.is-on::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border: 3px solid var(--coral);
+  border-radius: 36px;
+  animation: ring 1.2s ease-out infinite;
+}
+
+@keyframes ring { from { opacity: 0.9; transform: scale(0.96); } to { opacity: 0; transform: scale(1.18); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rec.is-on::after { animation: none; opacity: 0.6; }
+  .rec, .rec-mark { transition: none; }
+}
+
+.live { flex: 1; min-width: 0; }
+
+.live-note {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 6vw, 2.2rem);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.meter {
+  height: 8px;
+  margin: 6px 0;
+  background: var(--sea-2);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.meter i {
+  display: block;
+  height: 100%;
+  background: var(--paper);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.live-sub { font-size: 0.85rem; color: var(--celadon-2); }
+
+.opts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin-top: 20px;
+  font-size: 0.9rem;
+}
+
+.check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+
+input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--coral); }
+
+.field { display: inline-flex; align-items: center; gap: 8px; }
+
+input[type="number"] {
+  width: 5rem;
+  padding: 6px 8px;
+  background: var(--sea-2);
+  border: 1.5px solid var(--sea-3);
+  border-radius: 8px;
+  color: var(--white);
+}
+
+.alt { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+
+.ghost {
+  padding: 8px 18px;
+  background: transparent;
+  border: 1.5px solid var(--sea-3);
+  border-radius: 99px;
+  color: var(--white);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ghost:hover { background: var(--sea-2); }
+
+.file:focus-within { outline: 3px solid var(--paper); outline-offset: 3px; }
+
+/* ---------------------------------------------------------------- 状態表示 */
+
+.status {
+  min-height: 1.75em;
+  margin: 18px 0 0;
+  font-weight: 700;
+}
+
+.status[data-kind="error"] { color: #b0002a; }
+
+/* ---------------------------------------------------------------- ロール */
+
+.roll-section { margin-top: 28px; }
+
+.roll-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 20px;
+  margin-bottom: 14px;
+}
+
+.info { color: var(--muted); font-weight: 500; }
+
+.transport {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.grow { flex: 1; }
+
+.btn {
+  padding: 9px 22px;
+  background: transparent;
+  border: 2px solid var(--sea);
+  border-radius: 99px;
+  color: var(--sea);
+  font-weight: 700;
+}
+
+.btn:hover:not(:disabled) { background: var(--celadon-2); }
+
+.btn.primary { background: var(--sea); color: var(--white); }
+.btn.primary:hover:not(:disabled) { background: var(--sea-2); }
+
+.btn.small { padding: 6px 14px; font-size: 0.85rem; }
+
+.btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* 自動演奏ピアノのロール紙: 音は紙に開いた穴として並ぶ */
+.strip {
+  position: relative;
+  display: flex;
+  background: var(--sea);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.keys-wrap { flex: none; padding: var(--perf) 0; background: var(--sea); }
+
+.keys-wrap canvas, .strip-inner canvas { display: block; }
+
+.strip-scroll { flex: 1; min-width: 0; overflow-x: auto; background: var(--paper); }
+
+.strip-inner {
+  position: relative;
+  min-width: 100%;
+  padding: var(--perf) 0;
+  background: var(--paper);
+}
+
+.strip-inner::before,
+.strip-inner::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--perf);
+  background: radial-gradient(circle at 50% 50%, var(--sea) 0 3.5px, transparent 4px) 0 0 / 22px var(--perf) repeat-x;
+}
+
+.strip-inner::before { top: 0; }
+.strip-inner::after { bottom: 0; }
+
+#roll { touch-action: none; cursor: default; }
+#roll:focus-visible { outline-offset: -3px; }
+
+.playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  width: 2px;
+  background: var(--coral);
+  display: none;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.playhead.on { display: block; }
+
+.empty {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: none;
+  place-items: center;
+  padding: 0 24px;
+  text-align: center;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.strip.is-empty .empty { display: grid; }
+
+.hint { margin-top: 10px; font-size: 0.85rem; color: var(--muted); max-width: 46em; }
+
+/* ---------------------------------------------------------------- 設定・書き出し */
+
+.tune, .export { margin-top: 48px; }
+
+.rows {
+  display: grid;
+  gap: 0 40px;
+  margin-top: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 16px 0;
+  border-top: 1.5px solid var(--celadon-2);
+}
+
+.row > label:not(.check) { font-weight: 700; }
+
+.why { font-size: 0.85rem; color: var(--muted); }
+
+select {
+  min-width: 12rem;
+  max-width: 100%;
+  padding: 8px 12px;
+  background: var(--white);
+  border: 1.5px solid var(--sea);
+  border-radius: 10px;
+}
+
+.row input[type="number"] {
+  background: var(--white);
+  border-color: var(--sea);
+  color: var(--sea);
+}
+
+input[type="range"] { width: min(320px, 100%); accent-color: var(--coral); }
+
+output { font-variant-numeric: tabular-nums; color: var(--muted); }
+
+.export-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 10px; }
+
+.foot {
+  margin-top: 56px;
+  padding-top: 20px;
+  border-top: 1.5px solid var(--celadon-2);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------------- 画面幅 */
+
+@media (min-width: 900px) {
+  .page { padding-top: 48px; }
+  .hero { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 56px; }
+  .console { padding: 28px 28px 26px; }
+}
+
+@media (max-width: 420px) {
+  .rec { width: 96px; height: 96px; }
+  .rec-row { gap: 14px; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="hero">
+    <div class="hero-copy">
+      <h1>鼻歌が、<br>楽器になる。</h1>
+      <p class="lead">マイクに向かってハミングすると、選んだ楽器の演奏に変わります。録音も変換もブラウザの中だけで行うので、声が外部に送られることはありません。</p>
+      <svg class="wave" viewBox="0 0 520 70" aria-hidden="true" focusable="false">
+        <path class="wave-line" pathLength="1" d="M0 35 Q20 -5 40 35 T80 35 T120 35 T160 35 T200 35 T240 35 T280 35 T320 35"/>
+        <g class="holes">
+          <circle cx="362" cy="44" r="7"/><circle cx="392" cy="44" r="7"/><circle cx="422" cy="22" r="7"/>
+          <circle cx="452" cy="22" r="7"/><circle cx="482" cy="12" r="7"/><circle cx="512" cy="12" r="7"/>
+        </g>
+      </svg>
+    </div>
+
+    <section class="console" aria-label="楽器の選択と録音">
+      <h2 id="pick-h">楽器を選ぶ</h2>
+      <div class="insts" id="insts" role="radiogroup" aria-labelledby="pick-h"></div>
+
+      <h2>ハミングする</h2>
+      <div class="rec-row">
+        <button id="rec" class="rec" type="button" aria-pressed="false">
+          <span class="rec-mark" aria-hidden="true"></span>
+          <span id="rec-label">録音する</span>
+        </button>
+        <div class="live" aria-hidden="true">
+          <div class="live-note" id="live-note">&nbsp;</div>
+          <div class="meter"><i id="meter"></i></div>
+          <div class="live-sub" id="live-sub">最長60秒まで録音できます</div>
+        </div>
+      </div>
+
+      <div class="opts">
+        <label class="check"><input type="checkbox" id="metronome"> メトロノームを鳴らす (イヤホン推奨)</label>
+        <label class="field">テンポ <input type="number" id="bpm" min="40" max="220" value="100" inputmode="numeric"> BPM</label>
+      </div>
+
+      <div class="alt">
+        <button id="btn-demo" class="ghost" type="button">サンプルの鼻歌で試す</button>
+        <label class="ghost file">音声ファイルを読み込む<input type="file" id="file" accept="audio/*" hidden></label>
+      </div>
+    </section>
+  </header>
+
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+
+  <section class="roll-section" aria-labelledby="roll-h">
+    <div class="roll-head">
+      <h2 id="roll-h">できあがり</h2>
+      <p id="info" class="info">録音すると、ここに演奏の楽譜 (ロール) が現れます。</p>
+    </div>
+
+    <div class="transport">
+      <button id="play" class="btn primary" type="button" disabled>再生</button>
+      <button id="play-orig" class="btn" type="button" disabled>元の鼻歌を聴く</button>
+      <span class="grow"></span>
+      <button id="note-down" class="btn small" type="button" disabled>半音下げる</button>
+      <button id="note-up" class="btn small" type="button" disabled>半音上げる</button>
+      <button id="note-del" class="btn small" type="button" disabled>削除</button>
+      <button id="note-add" class="btn small" type="button" disabled>音を足す</button>
+    </div>
+
+    <div class="strip is-empty" id="strip">
+      <div class="keys-wrap"><canvas id="keys" aria-hidden="true"></canvas></div>
+      <div class="strip-scroll" id="scroll">
+        <div class="strip-inner" id="inner">
+          <canvas id="roll" aria-label="検出された音符のロール。音をクリックで選択、ドラッグで移動、ダブルクリックで追加できます"></canvas>
+          <div class="playhead" id="playhead"></div>
+          <p class="empty" id="empty">録音するか、サンプルを試すと、ここに音が穴として打ち込まれます。</p>
+        </div>
+      </div>
+    </div>
+    <p class="hint">音をクリックして選び、ドラッグで高さと位置を動かせます。空いている場所をダブルクリックすると音を足せます。選んだ音は Delete キーで消せます。</p>
+  </section>
+
+  <section class="tune" aria-labelledby="tune-h">
+    <h2 id="tune-h">仕上げを整える</h2>
+    <div class="rows">
+      <div class="row">
+        <label for="scale">音階</label>
+        <select id="scale"></select>
+        <p class="why">外れた音を、選んだ音階のいちばん近い音に寄せます。</p>
+      </div>
+      <div class="row">
+        <label for="root">キー</label>
+        <select id="root"></select>
+        <p class="why">「自動」は、歌った音から合うキーを探します。</p>
+      </div>
+      <div class="row">
+        <label for="strength">リズムを揃える強さ <output id="strength-out">80%</output></label>
+        <input type="range" id="strength" min="0" max="100" value="80">
+        <p class="why">0%で歌ったまま、100%で拍にぴったり揃います。</p>
+      </div>
+      <div class="row">
+        <label for="division">揃える拍の細かさ</label>
+        <select id="division">
+          <option value="1">4分音符</option>
+          <option value="2" selected>8分音符</option>
+          <option value="4">16分音符</option>
+        </select>
+      </div>
+      <div class="row">
+        <label class="check"><input type="checkbox" id="tuning" checked> 全体の音程のずれを直す</label>
+        <p class="why">ずっと少し低め (高め) に歌っていても、正しい高さに合わせます。</p>
+      </div>
+      <div class="row">
+        <label class="check"><input type="checkbox" id="octave" checked> 楽器の音域に合わせて高さを移す</label>
+        <p class="why">低い声でもバイオリンらしい高さで鳴ります。</p>
+      </div>
+      <div class="row">
+        <label for="transpose">さらに移調 (半音)</label>
+        <input type="number" id="transpose" min="-24" max="24" value="0" inputmode="numeric">
+      </div>
+    </div>
+  </section>
+
+  <section class="export" aria-labelledby="export-h">
+    <h2 id="export-h">書き出す</h2>
+    <div class="export-row">
+      <button id="dl-wav" class="btn primary" type="button" disabled>WAV で保存</button>
+      <button id="dl-mid" class="btn" type="button" disabled>MIDI で保存</button>
+    </div>
+    <p class="why">WAV は選んだ楽器の音をそのまま保存します。MIDI は音楽ソフトに読み込んで、好きな音色に差し替えられます。</p>
+  </section>
+
+  <footer class="foot">
+    <p>HumTone は MIT ライセンスのオープンソースです。ピッチ検出には YIN アルゴリズムを使い、音は Web Audio API で合成しています。</p>
+  </footer>
+</div>
+
+<script type="module">
+const M_notes = (() => {
+
+// ピッチ列 → 音符 → スケール補正 → クオンタイズ。DOM にも Web Audio にも依存しない純粋関数群。
+
+const freqToMidi = (f) => 69 + 12 * Math.log2(f / 440);
+const midiToFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+const KANA = ['ド', 'ド♯', 'レ', 'レ♯', 'ミ', 'ファ', 'ファ♯', 'ソ', 'ソ♯', 'ラ', 'ラ♯', 'シ'];
+const KEY_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+
+/** 例: 60 → "ド C4" */
+function noteLabel(m) {
+  const n = Math.round(m);
+  const pc = ((n % 12) + 12) % 12;
+  return `${KANA[pc]} ${KEY_NAMES[pc]}${Math.floor(n / 12) - 1}`;
+}
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+function median(arr) {
+  if (!arr.length) return NaN;
+  const a = Float64Array.from(arr).sort();
+  const m = a.length >> 1;
+  return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+}
+
+function percentile(arr, p) {
+  if (!arr.length) return 0;
+  const a = Float64Array.from(arr).sort();
+  return a[Math.min(a.length - 1, Math.floor(a.length * p))];
+}
+
+/** 周囲の大多数からちょうどオクターブずれているフレームだけを1オクターブ戻す (倍音/半周期の誤検出対策)。 */
+function fixOctaveJumps(track, radius = 7) {
+  const out = track.slice();
+  for (let i = 0; i < track.length; i++) {
+    if (Number.isNaN(track[i])) continue;
+    const nb = [];
+    for (let j = Math.max(0, i - radius); j <= Math.min(track.length - 1, i + radius); j++) {
+      if (j !== i && !Number.isNaN(track[j])) nb.push(track[j]);
+    }
+    if (nb.length < 4) continue;
+    const d = track[i] - median(nb);
+    const k = Math.round(d / 12);
+    if (k !== 0 && Math.abs(d - 12 * k) < 1.2) out[i] = track[i] - 12 * k;
+  }
+  return out;
+}
+
+/** 有声フレームだけを対象にしたメディアンフィルタ (ビブラートや単発の外れ値を均す)。 */
+function medianSmooth(track, radius) {
+  return track.map((v, i) => {
+    if (Number.isNaN(v)) return v;
+    const w = [];
+    for (let j = Math.max(0, i - radius); j <= Math.min(track.length - 1, i + radius); j++) {
+      if (!Number.isNaN(track[j])) w.push(track[j]);
+    }
+    return median(w);
+  });
+}
+
+/**
+ * 音量 (rms) の谷で音符を分割する。同じ高さの音を「ん・ん・ん」と繰り返したときのように、
+ * 音程は変わらないが音量が大きくへこむ箇所を、次の音の出だしとみなす。
+ * @returns [開始フレーム, 終了フレーム][]  (谷のフレーム自体はどちらにも含めない)
+ */
+function splitAtDips(frames, s, e, minFrames, depth = 0.5) {
+  const rms = (k) => frames[k].rms;
+  const cuts = [];
+  let segStart = s;
+  for (let v = s + 1; v < e; v++) {
+    if (!(rms(v) <= rms(v - 1) && rms(v) < rms(v + 1))) continue; // 極小値だけ見る
+    let lp = 0;
+    for (let k = segStart; k <= v; k++) lp = Math.max(lp, rms(k));
+    let rp = 0;
+    for (let k = v; k <= e; k++) rp = Math.max(rp, rms(k));
+    if (rms(v) < depth * Math.min(lp, rp) && v - segStart >= minFrames && e - v >= minFrames) {
+      cuts.push(v);
+      segStart = v;
+    }
+  }
+  const ranges = [];
+  let a = s;
+  for (const v of cuts) {
+    ranges.push([a, v - 1]);
+    a = v + 1;
+  }
+  ranges.push([a, e]);
+  return ranges;
+}
+
+/**
+ * ピッチ列を音符に切り分ける。
+ * - 音程が閾値以上ずれた状態が一定時間続いたら次の音符
+ * - 無声区間が一定時間以上続いたら音符の終わり
+ * - 音程が同じでも、音量が大きくへこんだら次の音符
+ * @returns {{start:number,end:number,pitch:number,midi:number,velocity:number}[]}
+ */
+function segmentNotes(frames, o = {}) {
+  const { minNoteSec = 0.09, maxGapSec = 0.07, switchSemitones = 0.75, switchSec = 0.04 } = o;
+  if (frames.length < 3) return [];
+  const hop = frames[1].t - frames[0].t;
+  const switchFrames = Math.max(2, Math.round(switchSec / hop));
+  const maxGapFrames = Math.max(1, Math.round(maxGapSec / hop));
+
+  let track = frames.map((f) => (f.freq > 0 ? freqToMidi(f.freq) : NaN));
+  track = medianSmooth(fixOctaveJumps(track), 2);
+  const rmsRef = percentile(frames.filter((f) => f.freq > 0).map((f) => f.rms), 0.95) || 1;
+
+  const notes = [];
+  let cur = null;
+  let pending = [];
+  let gap = 0;
+
+  const minSplitFrames = Math.max(2, Math.round(0.06 / hop));
+
+  const emit = (a, b) => {
+    const ps = [];
+    let rms = 0;
+    for (let k = a; k <= b; k++) {
+      if (Number.isNaN(track[k])) continue;
+      ps.push(track[k]);
+      rms += frames[k].rms;
+    }
+    if (!ps.length) return;
+    const t0 = frames[a].t - hop / 2;
+    const t1 = frames[b].t + hop / 2;
+    if (t1 - t0 < minNoteSec) return;
+    const pitch = median(ps);
+    notes.push({
+      start: Math.max(0, t0),
+      end: t1,
+      pitch,
+      midi: Math.round(pitch),
+      velocity: Math.round(50 + 70 * clamp(rms / ps.length / rmsRef, 0, 1)),
+    });
+  };
+
+  const finish = () => {
+    if (!cur) return;
+    for (const [a, b] of splitAtDips(frames, cur.s, cur.e, minSplitFrames)) emit(a, b);
+    cur = null;
+    pending = [];
+  };
+
+  for (let i = 0; i < track.length; i++) {
+    const m = track[i];
+    if (Number.isNaN(m)) {
+      gap++;
+      pending = [];
+      if (cur && gap > maxGapFrames) finish();
+      continue;
+    }
+    gap = 0;
+    if (!cur) {
+      cur = { s: i, e: i, pitches: [m] };
+      continue;
+    }
+    if (Math.abs(m - median(cur.pitches)) <= switchSemitones) {
+      cur.pitches.push(m);
+      cur.e = i;
+      pending = [];
+      continue;
+    }
+    pending.push({ i, m });
+    if (pending.length >= switchFrames) {
+      const ms = pending.map((p) => p.m);
+      if (Math.max(...ms) - Math.min(...ms) <= 1.0) {
+        const run = pending;
+        finish();
+        cur = { s: run[0].i, e: i, pitches: run.map((p) => p.m) };
+        pending = [];
+      } else {
+        pending.shift(); // まだ音程が動いている途中 (しゃくり/グリッサンド)
+      }
+    }
+  }
+  finish();
+  return notes;
+}
+
+// ---------------------------------------------------------------- スケール
+
+const SCALES = {
+  chromatic: { label: '補正なし (半音すべて)', steps: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] },
+  major: { label: 'メジャー (長調)', steps: [0, 2, 4, 5, 7, 9, 11] },
+  minor: { label: 'マイナー (短調)', steps: [0, 2, 3, 5, 7, 8, 10] },
+  pentatonicMajor: { label: 'ペンタトニック (ヨナ抜き)', steps: [0, 2, 4, 7, 9] },
+  pentatonicMinor: { label: 'マイナーペンタトニック', steps: [0, 3, 5, 7, 10] },
+  blues: { label: 'ブルース', steps: [0, 3, 5, 6, 7, 10] },
+  miyako: { label: '都節 (和風)', steps: [0, 1, 5, 7, 8] },
+};
+
+/** 鳴らされた時間で重み付けして、いちばん当てはまるキー(主音)を選ぶ。 */
+function detectKey(notes, scaleName) {
+  const steps = SCALES[scaleName].steps;
+  const w = new Array(12).fill(0);
+  for (const n of notes) {
+    w[(((Math.round(n.pitch) % 12) + 12) % 12)] += Math.max(0.05, n.end - n.start);
+  }
+  let best = 0;
+  let bestScore = -1;
+  for (let r = 0; r < 12; r++) {
+    let s = w[r] * 0.02; // 同点なら主音がよく鳴っているキーを優先
+    for (const st of steps) s += w[(r + st) % 12];
+    if (s > bestScore) {
+      bestScore = s;
+      best = r;
+    }
+  }
+  return best;
+}
+
+/** 全体が一貫して高め/低めに歌われているときのずれ (半音単位, -0.5〜0.5) を円環平均で推定。 */
+function estimateTuningOffset(notes) {
+  let c = 0;
+  let s = 0;
+  for (const n of notes) {
+    const w = Math.max(0.05, n.end - n.start);
+    const a = 2 * Math.PI * (n.pitch - Math.round(n.pitch));
+    c += w * Math.cos(a);
+    s += w * Math.sin(a);
+  }
+  return Math.atan2(s, c) / (2 * Math.PI);
+}
+
+/** 各音を、スケール内でいちばん近い音に吸着させる (midi を更新)。 */
+function snapToScale(notes, root, scaleName) {
+  const steps = SCALES[scaleName].steps;
+  const inScale = (m) => steps.includes((((m - root) % 12) + 12) % 12);
+  return notes.map((n) => {
+    const c = Math.round(n.pitch);
+    let best = c;
+    let bd = Infinity;
+    for (let m = c - 2; m <= c + 2; m++) {
+      if (!inScale(m)) continue;
+      const d = Math.abs(m - n.pitch);
+      if (d < bd) {
+        bd = d;
+        best = m;
+      }
+    }
+    return { ...n, midi: best };
+  });
+}
+
+// ---------------------------------------------------------------- リズム
+
+/** 音の出だしの揃い具合から BPM を推定する。確信が持てなければ null。 */
+function estimateTempo(notes, { minBpm = 70, maxBpm = 160, prior = 110 } = {}) {
+  const onsets = notes.map((n) => n.start);
+  if (onsets.length < 3) return null;
+  let best = null;
+  for (let bpm = minBpm; bpm <= maxBpm; bpm += 0.5) {
+    const grid = 60 / bpm / 2; // 8分音符グリッド
+    let c = 0;
+    let s = 0;
+    for (const t of onsets) {
+      const a = (2 * Math.PI * t) / grid;
+      c += Math.cos(a);
+      s += Math.sin(a);
+    }
+    const r = Math.hypot(c, s) / onsets.length;
+    const w = Math.exp(-0.5 * Math.pow(Math.log(bpm / prior) / 0.4, 2));
+    const score = r * (0.6 + 0.4 * w);
+    if (!best || score > best.score) best = { bpm, score };
+  }
+  return Math.round(best.bpm);
+}
+
+/**
+ * 拍に揃える。division は 1拍の分割数 (1=4分, 2=8分, 4=16分)。strength 0〜1 で効き具合を調整。
+ * 出力は単音 (モノフォニック) で、重ならないように整える。
+ */
+function quantizeNotes(notes, { bpm, division = 2, strength = 1, origin = 0 }) {
+  const grid = 60 / bpm / division;
+  const minDur = 0.04;
+  const out = notes.map((n) => ({ ...n })).sort((a, b) => a.start - b.start);
+  for (const n of out) {
+    const dur = n.end - n.start;
+    const qs = origin + Math.round((n.start - origin) / grid) * grid;
+    const qd = Math.max(grid, Math.round(dur / grid) * grid);
+    n.start += (qs - n.start) * strength;
+    n.end = n.start + dur + (qd - dur) * strength;
+    if (n.start < 0) {
+      n.end -= n.start;
+      n.start = 0;
+    }
+  }
+  for (let i = 0; i < out.length - 1; i++) {
+    const a = out[i];
+    const b = out[i + 1];
+    if (b.start < a.start + minDur) {
+      b.start = a.start + minDur;
+      b.end = Math.max(b.end, b.start + minDur);
+    }
+    a.end = Math.max(a.start + minDur, Math.min(a.end, b.start));
+  }
+  return out;
+}
+
+/** 最初の音の前にある「小節まるごとの空白」(カウントインなど) を詰める。グリッドの位相は保つ。 */
+function trimLeadingSilence(notes, origin, bpm, beatsPerBar = 4) {
+  if (!notes.length) return { notes, origin };
+  const bar = (beatsPerBar * 60) / bpm;
+  const first = Math.min(...notes.map((n) => n.start));
+  const k = Math.floor((first - origin) / bar + 1e-6);
+  if (k <= 0) return { notes, origin };
+  const shift = k * bar;
+  return {
+    notes: notes.map((n) => ({ ...n, start: n.start - shift, end: n.end - shift })),
+    origin: origin - shift,
+  };
+}
+
+// ---------------------------------------------------------------- 仕上げ
+
+/** 音域の中央値が楽器の得意な音域 (center) に近づくよう、オクターブ単位の移調量(半音)を返す。 */
+function autoOctaveShift(notes, center) {
+  if (!notes.length) return 0;
+  const med = median(notes.map((n) => n.midi));
+  return Math.round((center - med) / 12) * 12;
+}
+
+/**
+ * 生の音符 → 仕上がりの音符。
+ * settings: { scale, root('auto'|0-11), tuning, bpm, division, strength(0-1), gridOrigin(number|null) }
+ * gridOrigin が null のときは最初の音を 0 秒・拍の頭として扱う。
+ */
+function buildNotes(raw, s) {
+  if (!raw.length) return { notes: [], key: null, origin: 0 };
+  let notes = raw.map((n) => ({ ...n }));
+  if (s.tuning) {
+    const off = estimateTuningOffset(notes);
+    notes = notes.map((n) => ({ ...n, pitch: n.pitch - off }));
+  }
+  const scale = s.scale in SCALES ? s.scale : 'chromatic';
+  let key = 0;
+  if (scale !== 'chromatic') key = s.root === 'auto' ? detectKey(notes, scale) : Number(s.root);
+  notes = snapToScale(notes, key, scale);
+
+  let origin = s.gridOrigin;
+  if (origin == null) {
+    const first = Math.min(...notes.map((n) => n.start));
+    notes = notes.map((n) => ({ ...n, start: n.start - first, end: n.end - first }));
+    origin = 0;
+  }
+  if (s.strength > 0) {
+    notes = quantizeNotes(notes, { bpm: s.bpm, division: s.division, strength: s.strength, origin });
+  }
+  const trimmed = trimLeadingSilence(notes, origin, s.bpm);
+  return { notes: trimmed.notes, key: scale === 'chromatic' ? null : key, origin: trimmed.origin };
+}
+
+return { freqToMidi, midiToFreq, KEY_NAMES, noteLabel, median, segmentNotes, SCALES, detectKey, estimateTuningOffset, snapToScale, estimateTempo, quantizeNotes, trimLeadingSilence, autoOctaveShift, buildNotes };
+})();
+
+const M_pitch = (() => {
+
+// YIN アルゴリズムによるピッチ検出 (de Cheveigné & Kawahara, 2002)。
+// ブラウザでも Node でも動く純粋な JS。依存ライブラリなし。
+
+const PITCH_DEFAULTS = {
+  minFreq: 70, // 検出する最低周波数 (Hz)
+  maxFreq: 1000, // 検出する最高周波数 (Hz)
+  threshold: 0.18, // YIN の閾値。小さいほど厳しい (有声/無声の判定)
+  hopSec: 0.01, // フレーム間隔
+  windowSec: 0.04, // 解析窓
+  targetRate: 16000, // 計算量を減らすためこの付近までダウンサンプル
+  silenceRatio: 0.08, // 全体の大きい音 (95%点) に対する無音ゲートの割合
+  minRms: 0.004, // 絶対的な無音ゲート
+};
+
+/** 単純平均でダウンサンプルする (鼻歌の基本周波数帯なら十分)。 */
+function downsample(samples, sampleRate, targetRate = 16000) {
+  const factor = Math.max(1, Math.round(sampleRate / targetRate));
+  if (factor === 1) return { data: samples, rate: sampleRate };
+  const n = Math.floor(samples.length / factor);
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let s = 0;
+    const base = i * factor;
+    for (let k = 0; k < factor; k++) s += samples[base + k];
+    out[i] = s / factor;
+  }
+  return { data: out, rate: sampleRate / factor };
+}
+
+function setup(rate, o) {
+  const W = Math.round(o.windowSec * rate);
+  const tauMin = Math.max(2, Math.floor(rate / o.maxFreq));
+  const tauMax = Math.ceil(rate / o.minFreq);
+  return { W, tauMin, tauMax, need: W + tauMax + 2 };
+}
+
+function frameRms(x, off, W) {
+  let s = 0;
+  let s2 = 0;
+  for (let j = 0; j < W; j++) {
+    const v = x[off + j];
+    s += v;
+    s2 += v * v;
+  }
+  const mean = s / W;
+  return Math.sqrt(Math.max(0, s2 / W - mean * mean));
+}
+
+/**
+ * 1フレーム分の YIN。x[off .. off+W+tauMax+1] を読む。
+ * 見つからなければ freq = 0 (無声)。
+ */
+function yin(x, off, rate, p, threshold, buf) {
+  const { W, tauMin, tauMax } = p;
+  let running = 0;
+  let best = -1;
+  buf[0] = 1;
+  for (let tau = 1; tau <= tauMax + 1; tau++) {
+    let d = 0;
+    for (let j = 0; j < W; j++) {
+      const diff = x[off + j] - x[off + j + tau];
+      d += diff * diff;
+    }
+    running += d;
+    buf[tau] = running === 0 ? 1 : (d * tau) / running; // 累積平均正規化差関数
+    if (best < 0) {
+      if (tau >= tauMin && tau <= tauMax && buf[tau] < threshold) best = tau;
+    } else if (buf[tau] < buf[best]) {
+      best = tau; // 谷の底まで下る
+    } else {
+      break;
+    }
+  }
+  if (best < 0) return { freq: 0, clarity: 0 };
+  let t = best;
+  if (best > 1 && best < tauMax) {
+    // 放物線補間でサンプル以下の精度に
+    const a = buf[best - 1];
+    const b = buf[best];
+    const c = buf[best + 1];
+    const denom = a - 2 * b + c;
+    if (denom !== 0) t = best + (a - c) / (2 * denom);
+  }
+  return { freq: rate / t, clarity: 1 - buf[best] };
+}
+
+/**
+ * 録音全体を解析して、10ms ごとのピッチ列を返す。
+ * @returns {{t:number, freq:number, clarity:number, rms:number}[]}  freq=0 は無声/無音
+ */
+function analyzePitch(samples, sampleRate, opts = {}) {
+  const o = { ...PITCH_DEFAULTS, ...opts };
+  const { data, rate } = downsample(samples, sampleRate, o.targetRate);
+  const p = setup(rate, o);
+  const hop = Math.max(1, Math.round(o.hopSec * rate));
+  const offsets = [];
+  for (let off = 0; off + p.need <= data.length; off += hop) offsets.push(off);
+  if (!offsets.length) return [];
+
+  const rmsList = offsets.map((off) => frameRms(data, off, p.W));
+  const sorted = Float32Array.from(rmsList).sort();
+  const p95 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))];
+  const gate = Math.max(o.minRms, o.silenceRatio * p95);
+
+  const buf = new Float32Array(p.tauMax + 3);
+  return offsets.map((off, i) => {
+    const t = (off + p.W / 2) / rate;
+    const rms = rmsList[i];
+    if (rms < gate) return { t, freq: 0, clarity: 0, rms };
+    const r = yin(data, off, rate, p, o.threshold, buf);
+    if (r.freq < o.minFreq || r.freq > o.maxFreq) return { t, freq: 0, clarity: 0, rms };
+    return { t, freq: r.freq, clarity: r.clarity, rms };
+  });
+}
+
+/** リアルタイム表示用: バッファの末尾だけを解析して現在の音程を返す。 */
+function detectPitchLatest(samples, sampleRate, opts = {}) {
+  const o = { ...PITCH_DEFAULTS, ...opts };
+  const { data, rate } = downsample(samples, sampleRate, o.targetRate);
+  const p = setup(rate, o);
+  if (data.length < p.need) return { freq: 0, clarity: 0, rms: 0 };
+  const off = data.length - p.need;
+  const rms = frameRms(data, off, p.W);
+  if (rms < o.minRms) return { freq: 0, clarity: 0, rms };
+  const r = yin(data, off, rate, p, o.threshold, new Float32Array(p.tauMax + 3));
+  if (r.freq < o.minFreq || r.freq > o.maxFreq) return { freq: 0, clarity: 0, rms };
+  return { ...r, rms };
+}
+
+return { PITCH_DEFAULTS, downsample, analyzePitch, detectPitchLatest };
+})();
+
+const M_midi = (() => {
+
+// 音符列 → 標準 MIDI ファイル (SMF フォーマット0)。
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const u32 = (n) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+const u16 = (n) => [(n >>> 8) & 255, n & 255];
+const ascii = (s) => [...s].map((c) => c.charCodeAt(0));
+
+/** 可変長数値 (Variable Length Quantity) */
+function vlq(n) {
+  const bytes = [n & 0x7f];
+  while ((n >>>= 7)) bytes.unshift((n & 0x7f) | 0x80);
+  return bytes;
+}
+
+/**
+ * @param notes {start,end,midi,velocity}[]  秒単位
+ * @param opts  {bpm, program(GM音色番号 0-127), transpose(半音), ppq}
+ * @returns Uint8Array
+ */
+function notesToMidi(notes, { bpm = 120, program = 0, transpose = 0, ppq = 480, channel = 0 } = {}) {
+  const ticksPerSec = (bpm / 60) * ppq;
+  const events = [];
+  for (const n of notes) {
+    const note = clamp(Math.round(n.midi + transpose), 0, 127);
+    const on = Math.round(n.start * ticksPerSec);
+    const off = Math.max(on + 1, Math.round(n.end * ticksPerSec));
+    const vel = clamp(Math.round(n.velocity ?? 90), 1, 127);
+    events.push({ tick: on, order: 1, bytes: [0x90 | channel, note, vel] });
+    events.push({ tick: off, order: 0, bytes: [0x80 | channel, note, 0] }); // 同時刻ならノートオフが先
+  }
+  events.sort((a, b) => a.tick - b.tick || a.order - b.order);
+
+  const tempo = Math.round(60e6 / bpm);
+  const body = [
+    0x00, 0xff, 0x51, 0x03, (tempo >> 16) & 255, (tempo >> 8) & 255, tempo & 255,
+    0x00, 0xc0 | channel, clamp(program, 0, 127),
+  ];
+  let last = 0;
+  for (const e of events) {
+    body.push(...vlq(e.tick - last), ...e.bytes);
+    last = e.tick;
+  }
+  body.push(0x00, 0xff, 0x2f, 0x00);
+
+  return Uint8Array.from([
+    ...ascii('MThd'), ...u32(6), ...u16(0), ...u16(1), ...u16(ppq),
+    ...ascii('MTrk'), ...u32(body.length), ...body,
+  ]);
+}
+
+return { vlq, notesToMidi };
+})();
+
+const M_wav = (() => {
+
+// Float32 PCM → 16bit WAV。
+
+/**
+ * @param channels Float32Array[]  (1ch または 2ch)
+ * @param sampleRate number
+ * @returns ArrayBuffer
+ */
+function encodeWav(channels, sampleRate, { normalize = true, peak = 0.89 } = {}) {
+  const n = channels[0].length;
+  const nc = channels.length;
+  let max = 0;
+  if (normalize) {
+    for (const c of channels) {
+      for (let i = 0; i < n; i++) {
+        const a = Math.abs(c[i]);
+        if (a > max) max = a;
+      }
+    }
+  }
+  const gain = normalize && max > 0 ? peak / max : 1;
+
+  const buf = new ArrayBuffer(44 + n * nc * 2);
+  const v = new DataView(buf);
+  const str = (off, s) => [...s].forEach((ch, i) => v.setUint8(off + i, ch.charCodeAt(0)));
+  str(0, 'RIFF');
+  v.setUint32(4, 36 + n * nc * 2, true);
+  str(8, 'WAVE');
+  str(12, 'fmt ');
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); // PCM
+  v.setUint16(22, nc, true);
+  v.setUint32(24, sampleRate, true);
+  v.setUint32(28, sampleRate * nc * 2, true);
+  v.setUint16(32, nc * 2, true);
+  v.setUint16(34, 16, true);
+  str(36, 'data');
+  v.setUint32(40, n * nc * 2, true);
+
+  let off = 44;
+  for (let i = 0; i < n; i++) {
+    for (let ch = 0; ch < nc; ch++) {
+      const s = Math.max(-1, Math.min(1, channels[ch][i] * gain));
+      v.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+      off += 2;
+    }
+  }
+  return buf;
+}
+
+return { encodeWav };
+})();
+
+const M_demo = (() => {
+const { midiToFreq } = M_notes;
+// マイクがなくても試せる「それっぽい鼻歌」を合成する。テストでも再利用している。
+
+/** きらきら星 (ド始まり)。beat は1拍の秒数。 */
+function twinkle(beat = 0.5, baseMidi = 60) {
+  const seq = [
+    [0, 1], [0, 1], [7, 1], [7, 1], [9, 1], [9, 1], [7, 2],
+    [5, 1], [5, 1], [4, 1], [4, 1], [2, 1], [2, 1], [0, 2],
+  ];
+  let t = 0;
+  return seq.map(([semi, beats]) => {
+    const note = { start: t, dur: beats * beat * 0.92, midi: baseMidi + semi };
+    t += beats * beat;
+    return note;
+  });
+}
+
+/**
+ * 倍音を持つ正弦波の合成にビブラートと音程のずれを加えた、鼻歌っぽい信号を作る。
+ * @param notes {start:number, dur:number, midi:number}[]
+ */
+function synthHum(notes, sampleRate = 44100, o = {}) {
+  const {
+    vibratoHz = 5.2,
+    vibratoCents = 25,
+    detuneCents = -30, // 全体に少しフラットに歌う
+    tail = 0.4,
+    amp = 0.4,
+    harmonics = [1, 0.5, 0.28, 0.14, 0.07],
+  } = o;
+  const total = Math.ceil((Math.max(...notes.map((n) => n.start + n.dur)) + tail) * sampleRate);
+  const out = new Float32Array(total);
+  const norm = harmonics.reduce((a, b) => a + b, 0);
+  for (const n of notes) {
+    const i0 = Math.floor(n.start * sampleRate);
+    const len = Math.floor(n.dur * sampleRate);
+    const edge = Math.min(0.03, n.dur / 4);
+    const f0 = midiToFreq(n.midi + detuneCents / 100);
+    let phase = 0;
+    for (let i = 0; i < len && i0 + i < total; i++) {
+      const t = i / sampleRate;
+      const vib = Math.sin(2 * Math.PI * vibratoHz * t) * Math.min(1, t / 0.3);
+      const f = f0 * Math.pow(2, (vibratoCents / 1200) * vib);
+      phase += (2 * Math.PI * f) / sampleRate;
+      const env = Math.min(1, t / edge, (n.dur - t) / edge);
+      let s = 0;
+      for (let k = 0; k < harmonics.length; k++) s += harmonics[k] * Math.sin((k + 1) * phase);
+      out[i0 + i] += (amp * env * s) / norm;
+    }
+  }
+  return out;
+}
+
+return { twinkle, synthHum };
+})();
+
+const M_instruments = (() => {
+const { midiToFreq } = M_notes;
+// Web Audio API だけで作った楽器たち。サンプル音源は使わない (ファイルを増やさず、オフライン書き出しにも使える)。
+// AudioContext でも OfflineAudioContext でも同じコードで動く。
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+const noiseCache = new WeakMap();
+function noiseBuffer(ctx) {
+  let b = noiseCache.get(ctx);
+  if (!b) {
+    const len = Math.floor(ctx.sampleRate * 2);
+    b = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = b.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    noiseCache.set(ctx, b);
+  }
+  return b;
+}
+
+/** ノートオフ後の余韻 (リリース) をかける最終段。 */
+function releaseStage(ctx, dest, t, dur, rel) {
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(1, t);
+  g.gain.setValueAtTime(1, t + dur);
+  g.gain.linearRampToValueAtTime(0, t + dur + rel);
+  g.connect(dest);
+  return { node: g, end: t + dur + rel + 0.05 };
+}
+
+function osc(ctx, type, freq, t0, t1) {
+  const o = ctx.createOscillator();
+  o.type = type;
+  o.frequency.value = freq;
+  o.start(t0);
+  o.stop(t1);
+  return o;
+}
+
+function addVibrato(ctx, params, t, end, { rate = 5.5, cents = 8, delay = 0.2 } = {}) {
+  const lfo = osc(ctx, 'sine', rate, t, end);
+  const depth = ctx.createGain();
+  depth.gain.setValueAtTime(0, t);
+  depth.gain.linearRampToValueAtTime(cents, t + delay + 0.3);
+  lfo.connect(depth);
+  for (const p of params) depth.connect(p);
+}
+
+// ------------------------------------------------------------------ 各楽器
+// 引数: ctx, 出力先ノード, { freq(Hz), t(開始秒), dur(長さ秒), vel(0〜1) }
+
+function piano(ctx, dest, { freq, t, dur, vel }) {
+  const { node: out, end } = releaseStage(ctx, dest, t, dur, 0.25);
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(Math.min(9000, freq * 14), t);
+  lp.frequency.exponentialRampToValueAtTime(Math.max(freq * 3, 800), t + 1.2);
+  lp.Q.value = 0.3;
+  lp.connect(out);
+  const tau = clamp(2.2 * Math.pow(261.6 / freq, 0.6), 0.5, 4); // 低い音ほど長く響く
+  const partials = [[1, 1], [2, 0.55], [3, 0.32], [4, 0.2], [5, 0.12], [6, 0.08], [7, 0.05]];
+  const peak = 0.32 * vel;
+  for (const [k, amp] of partials) {
+    const f = freq * k * (1 + 0.00012 * k * k); // わずかな非調和性
+    if (f > 12000) break;
+    const o = osc(ctx, 'sine', f, t, end);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(peak * amp, t + 0.004);
+    g.gain.setTargetAtTime(0, t + 0.004, tau / (1 + 0.6 * (k - 1))); // 高次倍音ほど早く減衰
+    o.connect(g);
+    g.connect(lp);
+  }
+}
+
+/** Karplus–Strong 法の撥弦。ピッチはバッファの再生速度で正確に合わせる。 */
+function pluckBuffer(ctx, freq, seconds) {
+  const sr = ctx.sampleRate;
+  const N = Math.max(2, Math.round(sr / freq));
+  const baseFreq = sr / N;
+  const len = Math.ceil(seconds * sr);
+  const buffer = ctx.createBuffer(1, len, sr);
+  const out = buffer.getChannelData(0);
+  const line = new Float32Array(N);
+  let prev = 0;
+  let peak = 0;
+  for (let i = 0; i < N; i++) {
+    prev = prev * 0.5 + (Math.random() * 2 - 1) * 0.5; // なまらせたノイズ = ピックの柔らかさ
+    line[i] = prev;
+    peak = Math.max(peak, Math.abs(prev));
+  }
+  for (let i = 0; i < N; i++) line[i] /= peak || 1;
+  const rho = clamp(Math.pow(0.001, 1 / (2.4 * baseFreq)), 0.96, 0.9985); // 約2.4秒で -60dB
+  let idx = 0;
+  for (let i = 0; i < len; i++) {
+    const nx = idx + 1 === N ? 0 : idx + 1;
+    const v = line[idx];
+    out[i] = v;
+    line[idx] = rho * 0.5 * (v + line[nx]);
+    idx = nx;
+  }
+  return { buffer, baseFreq };
+}
+
+function guitar(ctx, dest, { freq, t, dur, vel }) {
+  const tail = 0.12;
+  const { node: out, end } = releaseStage(ctx, dest, t, dur, tail);
+  const { buffer, baseFreq } = pluckBuffer(ctx, freq, clamp(dur + tail + 0.3, 0.8, 4));
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  src.playbackRate.value = freq / baseFreq;
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = Math.min(7000, freq * 10);
+  const g = ctx.createGain();
+  g.gain.value = 0.9 * vel;
+  src.connect(lp);
+  lp.connect(g);
+  g.connect(out);
+  src.start(t);
+  src.stop(end);
+}
+
+function violin(ctx, dest, { freq, t, dur, vel }) {
+  const { node: out, end } = releaseStage(ctx, dest, t, dur, 0.14);
+  const body = ctx.createBiquadFilter();
+  body.type = 'peaking';
+  body.frequency.value = 2800;
+  body.gain.value = 4;
+  body.Q.value = 0.9;
+  body.connect(out);
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = clamp(freq * 7, 1200, 6000);
+  lp.Q.value = 0.8;
+  lp.connect(body);
+  const amp = ctx.createGain();
+  amp.gain.setValueAtTime(0, t);
+  amp.gain.linearRampToValueAtTime(0.3 * vel, t + 0.09); // 弓が弦を捉えるまでの立ち上がり
+  amp.gain.linearRampToValueAtTime(0.26 * vel, t + 0.25);
+  amp.connect(lp);
+  const oscs = [-6, 6].map((c) => {
+    const o = osc(ctx, 'sawtooth', freq, t, end);
+    o.detune.value = c;
+    o.connect(amp);
+    return o;
+  });
+  addVibrato(ctx, oscs.map((o) => o.detune), t, end, { rate: 5.6, cents: 9, delay: 0.18 });
+}
+
+function flute(ctx, dest, { freq, t, dur, vel }) {
+  const { node: out, end } = releaseStage(ctx, dest, t, dur, 0.12);
+  const amp = ctx.createGain();
+  amp.gain.setValueAtTime(0, t);
+  amp.gain.linearRampToValueAtTime(0.42 * vel, t + 0.07);
+  amp.gain.linearRampToValueAtTime(0.38 * vel, t + 0.2);
+  amp.connect(out);
+  const oscs = [[1, 1], [2, 0.18], [3, 0.06]].map(([k, a]) => {
+    const o = osc(ctx, 'sine', freq * k, t, end);
+    const g = ctx.createGain();
+    g.gain.value = a;
+    o.connect(g);
+    g.connect(amp);
+    return o;
+  });
+  addVibrato(ctx, oscs.map((o) => o.detune), t, end, { rate: 5, cents: 6, delay: 0.25 });
+  // 息の音
+  const breath = ctx.createBufferSource();
+  breath.buffer = noiseBuffer(ctx);
+  breath.loop = true;
+  const bp = ctx.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.value = clamp(freq * 3, 800, 6000);
+  bp.Q.value = 1.5;
+  const bg = ctx.createGain();
+  bg.gain.value = 0.18;
+  breath.connect(bp);
+  bp.connect(bg);
+  bg.connect(amp);
+  breath.start(t);
+  breath.stop(end);
+}
+
+function synth(ctx, dest, { freq, t, dur, vel }) {
+  const { node: out, end } = releaseStage(ctx, dest, t, dur, 0.1);
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.Q.value = 4;
+  lp.frequency.setValueAtTime(Math.min(freq * 8, 14000), t);
+  lp.frequency.exponentialRampToValueAtTime(Math.min(freq * 3.5, 9000), t + 0.4);
+  const amp = ctx.createGain();
+  amp.gain.setValueAtTime(0, t);
+  amp.gain.linearRampToValueAtTime(0.22 * vel, t + 0.01);
+  amp.gain.linearRampToValueAtTime(0.16 * vel, t + 0.15);
+  lp.connect(amp);
+  amp.connect(out);
+  const a = osc(ctx, 'square', freq, t, end);
+  const b = osc(ctx, 'sawtooth', freq, t, end);
+  b.detune.value = 7;
+  for (const o of [a, b]) {
+    const g = ctx.createGain();
+    g.gain.value = 0.5;
+    o.connect(g);
+    g.connect(lp);
+  }
+}
+
+function bass(ctx, dest, { freq, t, dur, vel }) {
+  const { node: out, end } = releaseStage(ctx, dest, t, dur, 0.1);
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.Q.value = 1;
+  lp.frequency.setValueAtTime(clamp(freq * 9, 300, 2500), t);
+  lp.frequency.exponentialRampToValueAtTime(clamp(freq * 2.5, 250, 900), t + 0.3);
+  const amp = ctx.createGain();
+  amp.gain.setValueAtTime(0, t);
+  amp.gain.linearRampToValueAtTime(0.5 * vel, t + 0.008);
+  amp.gain.linearRampToValueAtTime(0.3 * vel, t + 0.25);
+  lp.connect(amp);
+  amp.connect(out);
+  for (const type of ['sawtooth', 'sine']) {
+    const o = osc(ctx, type, freq, t, end);
+    o.connect(lp);
+  }
+}
+
+function musicbox(ctx, dest, { freq, t, dur, vel }) {
+  const hold = Math.max(dur, 0.9); // オルゴールの櫛歯は止められないので、短い音でも余韻を残す
+  const { node: out, end } = releaseStage(ctx, dest, t, hold, 0.3);
+  for (const [ratio, amp, tau] of [[1, 1, 0.9], [2, 0.3, 0.5], [4.02, 0.25, 0.25], [6.3, 0.1, 0.15]]) {
+    const f = freq * ratio;
+    if (f > 14000) break;
+    const o = osc(ctx, 'sine', f, t, end);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.3 * vel * amp, t + 0.002);
+    g.gain.setTargetAtTime(0, t + 0.002, tau);
+    o.connect(g);
+    g.connect(out);
+  }
+}
+
+/** center: その楽器が心地よく鳴る音域の中心 (MIDI)。program: General MIDI の音色番号。 */
+const INSTRUMENTS = {
+  piano: { label: 'ピアノ', icon: '🎹', program: 0, center: 60, play: piano },
+  guitar: { label: 'ギター', icon: '🎸', program: 24, center: 55, play: guitar },
+  violin: { label: 'バイオリン', icon: '🎻', program: 40, center: 72, play: violin },
+  flute: { label: 'フルート', icon: '🪈', program: 73, center: 79, play: flute },
+  synth: { label: 'シンセ', icon: '🎛️', program: 80, center: 67, play: synth },
+  bass: { label: 'ベース', icon: '🔊', program: 33, center: 40, play: bass },
+  musicbox: { label: 'オルゴール', icon: '🎼', program: 10, center: 84, play: musicbox },
+};
+
+// ------------------------------------------------------------------ 共通の出力段・再生・書き出し
+
+function impulse(ctx, seconds) {
+  const len = Math.floor(ctx.sampleRate * seconds);
+  const b = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = b.getChannelData(ch);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5);
+  }
+  return b;
+}
+
+/** リバーブ + コンプレッサー。楽器の出力はすべて master.input につなぐ。 */
+function createMaster(ctx) {
+  const input = ctx.createGain();
+  input.gain.value = 0.8;
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -14;
+  comp.ratio.value = 4;
+  comp.attack.value = 0.005;
+  comp.release.value = 0.2;
+  const conv = ctx.createConvolver();
+  conv.buffer = impulse(ctx, 1.4);
+  const wet = ctx.createGain();
+  wet.gain.value = 0.18;
+  input.connect(comp);
+  input.connect(conv);
+  conv.connect(wet);
+  wet.connect(comp);
+  comp.connect(ctx.destination);
+  return { input };
+}
+
+/** 音符をまとめてスケジュールする。戻り値は最後の音の終了時刻 (startAt からの秒)。 */
+function scheduleNotes(ctx, dest, notes, instrumentId, { startAt, transpose = 0 }) {
+  const inst = INSTRUMENTS[instrumentId];
+  let last = 0;
+  for (const n of notes) {
+    const midi = clamp(n.midi + transpose, 0, 127);
+    inst.play(ctx, dest, {
+      freq: midiToFreq(midi),
+      t: startAt + n.start,
+      dur: Math.max(0.05, n.end - n.start),
+      vel: clamp((n.velocity ?? 90) / 127, 0.2, 1),
+    });
+    last = Math.max(last, n.end);
+  }
+  return last;
+}
+
+/** OfflineAudioContext でステレオ AudioBuffer にレンダリングする (WAV 書き出し用)。 */
+async function renderToBuffer(notes, instrumentId, { sampleRate = 44100, transpose = 0 } = {}) {
+  const last = notes.reduce((m, n) => Math.max(m, n.end), 0);
+  const length = Math.ceil((last + 3) * sampleRate);
+  const ctx = new OfflineAudioContext(2, length, sampleRate);
+  const master = createMaster(ctx);
+  scheduleNotes(ctx, master.input, notes, instrumentId, { startAt: 0.05, transpose });
+  return ctx.startRendering();
+}
+
+return { INSTRUMENTS, createMaster, scheduleNotes, renderToBuffer };
+})();
+
+const M_app = (() => {
+const { analyzePitch, detectPitchLatest } = M_pitch;
+const { segmentNotes, buildNotes, estimateTempo, autoOctaveShift,
+  SCALES, KEY_NAMES, noteLabel, freqToMidi, } = M_notes;
+const { INSTRUMENTS, createMaster, scheduleNotes, renderToBuffer } = M_instruments;
+const { notesToMidi } = M_midi;
+const { encodeWav } = M_wav;
+const { synthHum, twinkle } = M_demo;
+// HumTone のブラウザ側の制御。録音 → 解析 → ロール表示と編集 → 再生/書き出し。
+
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+const MAX_REC_SEC = 60;
+const METRO_OFFSET = 0.1; // 録音開始から最初のクリックまでの秒数
+const PPS = 140; // ロールの横方向: 1秒あたりのピクセル
+const ROW = 16; // ロールの縦方向: 半音1つの高さ
+const KEYW = 52; // 左の鍵盤の幅
+const COLOR = {
+  paper: '#f1dd9e', paperDark: '#e8d083', sea: '#0d2b33', coral: '#ff4d6d',
+  keyWhite: '#e1ebe7', keyBlack: '#2f5964',
+};
+const BLACK_KEYS = new Set([1, 3, 6, 8, 10]);
+const isBlack = (m) => BLACK_KEYS.has(((m % 12) + 12) % 12);
+
+const state = {
+  ac: null,
+  instrument: 'piano',
+  samples: null,
+  sampleRate: 44100,
+  raw: [],
+  notes: [],
+  origin: 0,
+  key: null,
+  bpm: 100,
+  gridOrigin: null,
+  selected: -1,
+  rec: null,
+  player: null,
+  view: { lo: 55, hi: 79, w: 600, h: 400 },
+  dpr: 1,
+  busy: false,
+  workletReady: false,
+  preview: null,
+};
+
+// ------------------------------------------------------------------ 共通部品
+
+function setStatus(text, kind = 'info') {
+  const el = $('status');
+  el.textContent = text;
+  el.dataset.kind = kind;
+}
+
+function ensureAC() {
+  if (!state.ac) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    state.ac = new AC();
+  }
+  if (state.ac.state === 'suspended') state.ac.resume();
+  return state.ac;
+}
+
+function currentTranspose() {
+  const inst = INSTRUMENTS[state.instrument];
+  const oct = $('octave').checked ? autoOctaveShift(state.notes, inst.center) : 0;
+  return oct + (Number($('transpose').value) || 0);
+}
+
+function readSettings() {
+  return {
+    scale: $('scale').value,
+    root: $('root').value === 'auto' ? 'auto' : Number($('root').value),
+    tuning: $('tuning').checked,
+    bpm: clamp(Number($('bpm').value) || 100, 40, 220),
+    division: Number($('division').value),
+    strength: Number($('strength').value) / 100,
+    gridOrigin: state.gridOrigin,
+  };
+}
+
+function download(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+// ------------------------------------------------------------------ 画面の初期化
+
+function buildControls() {
+  const box = $('insts');
+  for (const [id, inst] of Object.entries(INSTRUMENTS)) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'inst';
+    b.dataset.id = id;
+    b.setAttribute('role', 'radio');
+    const icon = document.createElement('span');
+    icon.className = 'inst-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = inst.icon;
+    const label = document.createElement('span');
+    label.textContent = inst.label;
+    b.append(icon, label);
+    box.append(b);
+  }
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('.inst');
+    if (b) pickInstrument(b.dataset.id, true);
+  });
+  box.addEventListener('keydown', (e) => {
+    const keys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+    if (!(e.key in keys)) return;
+    e.preventDefault();
+    const ids = Object.keys(INSTRUMENTS);
+    const next = ids[(ids.indexOf(state.instrument) + keys[e.key] + ids.length) % ids.length];
+    pickInstrument(next, true);
+    box.querySelector(`[data-id="${next}"]`).focus();
+  });
+  pickInstrument('piano', false);
+
+  const scale = $('scale');
+  for (const [id, s] of Object.entries(SCALES)) scale.add(new Option(s.label, id));
+  scale.value = 'major';
+  const root = $('root');
+  root.add(new Option('自動', 'auto'));
+  KEY_NAMES.forEach((k, i) => root.add(new Option(k, String(i))));
+}
+
+function pickInstrument(id, audition) {
+  state.instrument = id;
+  for (const b of $('insts').children) {
+    const on = b.dataset.id === id;
+    b.setAttribute('aria-checked', String(on));
+    b.tabIndex = on ? 0 : -1;
+  }
+  updateInfo();
+  if (audition) previewNote(state.notes[0]?.midi ?? 60);
+}
+
+// ------------------------------------------------------------------ 録音
+
+function micError(err) {
+  const name = err && err.name;
+  if (name === 'NotAllowedError' || name === 'SecurityError') {
+    setStatus('マイクの使用が許可されていません。アドレスバー付近のマイクの設定で許可してから、もう一度押してください。', 'error');
+  } else if (name === 'NotFoundError' || name === 'OverconstrainedError') {
+    setStatus('マイクが見つかりません。接続を確認するか、「音声ファイルを読み込む」を使ってください。', 'error');
+  } else {
+    console.error(err);
+    setStatus('マイクを開始できませんでした。他のアプリがマイクを使っていないか確認してください。', 'error');
+  }
+}
+
+function click(ac, t, accent) {
+  const o = ac.createOscillator();
+  const g = ac.createGain();
+  o.frequency.value = accent ? 1500 : 1000;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(0.3, t + 0.002);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+  o.connect(g);
+  g.connect(ac.destination);
+  o.start(t);
+  o.stop(t + 0.06);
+}
+
+function startMetronome(ac, bpm, firstAt) {
+  const beat = 60 / bpm;
+  let next = firstAt;
+  let k = 0;
+  const tick = () => {
+    while (next < ac.currentTime + 0.3) {
+      click(ac, next, k % 4 === 0);
+      next += beat;
+      k++;
+    }
+  };
+  tick();
+  return setInterval(tick, 40);
+}
+
+async function startRecording() {
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+    setStatus('マイクを使うには、https または localhost でページを開く必要があります。「音声ファイルを読み込む」なら、そのままでも使えます。', 'error');
+    return;
+  }
+  stopPlayback();
+  const ac = ensureAC();
+  $('rec').disabled = true;
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
+    });
+  } catch (err) {
+    $('rec').disabled = false;
+    micError(err);
+    return;
+  }
+
+  const rec = {
+    stream, chunks: [], length: 0, tail: new Float32Array(8192), lastDetect: 0,
+    metro: null, node: null, src: null, sink: null, metronome: $('metronome').checked,
+  };
+  try {
+    await ac.resume();
+    const src = ac.createMediaStreamSource(stream);
+    const sink = ac.createGain();
+    sink.gain.value = 0; // 出力につないでおかないと処理が止まるブラウザがある。無音でつなぐ。
+    sink.connect(ac.destination);
+    const onChunk = (buf) => handleChunk(rec, buf);
+    let node;
+    try {
+      if (!state.workletReady) {
+        await ac.audioWorklet.addModule(URL.createObjectURL(new Blob(["// マイク入力の生 PCM をメインスレッドへ渡す AudioWorklet。1024サンプルずつまとめて送る。\nclass RecorderProcessor extends AudioWorkletProcessor {\n  constructor() {\n    super();\n    this.buf = new Float32Array(1024);\n    this.n = 0;\n  }\n\n  process(inputs) {\n    const ch = inputs[0] && inputs[0][0];\n    if (ch) {\n      for (let i = 0; i < ch.length; i++) {\n        this.buf[this.n++] = ch[i];\n        if (this.n === this.buf.length) {\n          this.port.postMessage(this.buf.slice(0));\n          this.n = 0;\n        }\n      }\n    }\n    return true;\n  }\n}\n\nregisterProcessor('recorder-processor', RecorderProcessor);\n"], { type: 'text/javascript' })));
+        state.workletReady = true;
+      }
+      node = new AudioWorkletNode(ac, 'recorder-processor');
+      node.port.onmessage = (e) => onChunk(e.data);
+    } catch (err) {
+      console.warn('AudioWorklet が使えないので ScriptProcessor に切り替えます', err);
+      node = ac.createScriptProcessor(2048, 1, 1);
+      node.onaudioprocess = (e) => onChunk(e.inputBuffer.getChannelData(0).slice());
+    }
+    src.connect(node);
+    node.connect(sink);
+    Object.assign(rec, { src, node, sink });
+    if (rec.metronome) {
+      const bpm = readSettings().bpm;
+      rec.metro = startMetronome(ac, bpm, ac.currentTime + METRO_OFFSET);
+    }
+  } catch (err) {
+    console.error(err);
+    stream.getTracks().forEach((t) => t.stop());
+    $('rec').disabled = false;
+    setStatus('録音を開始できませんでした。ページを読み込み直してもう一度試してください。', 'error');
+    return;
+  }
+
+  state.rec = rec;
+  const btn = $('rec');
+  btn.disabled = false;
+  btn.classList.add('is-on');
+  btn.setAttribute('aria-pressed', 'true');
+  $('rec-label').textContent = '止める';
+  $('live-sub').textContent = '録音中 0:00';
+  setStatus(rec.metronome ? 'クリックが4回鳴ってから、ハミングを始めましょう。' : 'ハミングしてください。終わったら「止める」を押します。');
+}
+
+function handleChunk(rec, buf) {
+  if (state.rec !== rec) return;
+  rec.chunks.push(buf);
+  rec.length += buf.length;
+  const n = Math.min(buf.length, rec.tail.length);
+  rec.tail.copyWithin(0, n);
+  rec.tail.set(buf.subarray(buf.length - n), rec.tail.length - n);
+
+  let s = 0;
+  for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+  const level = Math.sqrt(s / buf.length);
+  $('meter').style.transform = `scaleX(${clamp(level * 7, 0, 1)})`;
+
+  const now = performance.now();
+  if (now - rec.lastDetect > 80) {
+    rec.lastDetect = now;
+    const r = detectPitchLatest(rec.tail, state.ac.sampleRate, { minRms: 0.008 });
+    $('live-note').textContent = r.freq > 0 ? noteLabel(freqToMidi(r.freq)) : ' ';
+    const sec = Math.floor(rec.length / state.ac.sampleRate);
+    $('live-sub').textContent = `録音中 ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+  }
+  if (rec.length >= MAX_REC_SEC * state.ac.sampleRate) stopRecording();
+}
+
+async function stopRecording() {
+  const rec = state.rec;
+  if (!rec) return;
+  state.rec = null;
+  if (rec.metro) clearInterval(rec.metro);
+  if (rec.node.port) rec.node.port.onmessage = null;
+  else rec.node.onaudioprocess = null;
+  rec.node.disconnect();
+  rec.src.disconnect();
+  rec.sink.disconnect();
+  rec.stream.getTracks().forEach((t) => t.stop());
+
+  const samples = new Float32Array(rec.length);
+  let off = 0;
+  for (const c of rec.chunks) {
+    samples.set(c, off);
+    off += c.length;
+  }
+  const btn = $('rec');
+  btn.classList.remove('is-on');
+  btn.setAttribute('aria-pressed', 'false');
+  $('rec-label').textContent = '録音する';
+  $('live-note').textContent = ' ';
+  $('live-sub').textContent = `最長${MAX_REC_SEC}秒まで録音できます`;
+  $('meter').style.transform = 'scaleX(0)';
+  await processRecording(samples, state.ac.sampleRate, { metronome: rec.metronome });
+}
+
+// ------------------------------------------------------------------ 解析
+
+async function processRecording(samples, sampleRate, { metronome = false } = {}) {
+  state.samples = samples;
+  state.sampleRate = sampleRate;
+  $('rec').disabled = true;
+  setStatus('音程を解析しています…');
+  await new Promise((r) => setTimeout(r, 30)); // 画面を更新させてから重い処理に入る
+  let raw;
+  try {
+    raw = segmentNotes(analyzePitch(samples, sampleRate));
+  } catch (err) {
+    console.error(err);
+    $('rec').disabled = false;
+    setStatus('解析中にエラーが起きました。別の録音で試してください。', 'error');
+    return;
+  }
+  $('rec').disabled = false;
+  state.raw = raw;
+  if (!raw.length) {
+    state.notes = [];
+    state.selected = -1;
+    layout();
+    updateInfo();
+    updateButtons();
+    setStatus('音が見つかりませんでした。マイクに近づいて、「んー」と少し長めに歌ってみてください。', 'error');
+    return;
+  }
+  if (metronome) {
+    state.gridOrigin = METRO_OFFSET;
+  } else {
+    state.gridOrigin = null;
+    const bpm = estimateTempo(raw);
+    if (bpm) $('bpm').value = String(bpm);
+  }
+  rebuild();
+  $('scroll').scrollLeft = 0;
+  setStatus(`${state.notes.length}個の音を見つけました。「再生」で聴いて、気になる音は直せます。`);
+}
+
+function rebuild() {
+  const s = readSettings();
+  $('root').disabled = s.scale === 'chromatic';
+  state.bpm = s.bpm;
+  if (state.raw.length) {
+    const r = buildNotes(state.raw, s);
+    state.notes = r.notes;
+    state.origin = r.origin;
+    state.key = r.key;
+  } else {
+    state.notes = [];
+    state.key = null;
+  }
+  state.selected = -1;
+  layout();
+  updateInfo();
+  updateButtons();
+}
+
+function updateInfo() {
+  const el = $('info');
+  if (!state.notes.length) {
+    el.textContent = '録音すると、ここに演奏の楽譜 (ロール) が現れます。';
+    return;
+  }
+  const parts = [`${state.notes.length}個の音`, `テンポ ${state.bpm}`];
+  if (state.key != null) parts.push(`キー ${KEY_NAMES[state.key]}`);
+  const t = currentTranspose();
+  if (t !== 0) {
+    parts.push(`${INSTRUMENTS[state.instrument].label}の高さに ${t > 0 ? '+' : ''}${t} 半音移して再生`);
+  }
+  el.textContent = parts.join('、');
+}
+
+function updateButtons() {
+  const has = state.notes.length > 0;
+  const sel = state.selected >= 0;
+  const playing = !!state.player;
+  $('play').disabled = !has || (playing && state.player.kind !== 'notes');
+  $('play-orig').disabled = !state.samples || (playing && state.player.kind !== 'orig');
+  $('dl-wav').disabled = !has || state.busy;
+  $('dl-mid').disabled = !has;
+  $('note-add').disabled = !has;
+  for (const id of ['note-up', 'note-down', 'note-del']) $(id).disabled = !sel;
+}
+
+// ------------------------------------------------------------------ ロールの描画
+
+function layout() {
+  const notes = state.notes;
+  let lo = 55;
+  let hi = 79;
+  let dur = 6;
+  if (notes.length) {
+    lo = Math.min(...notes.map((n) => n.midi)) - 4;
+    hi = Math.max(...notes.map((n) => n.midi)) + 4;
+    dur = Math.max(...notes.map((n) => n.end));
+  }
+  if (hi - lo < 16) {
+    const c = (hi + lo) / 2;
+    lo = Math.floor(c - 8);
+    hi = Math.ceil(c + 8);
+  }
+  lo = Math.max(0, lo);
+  hi = Math.min(127, hi);
+  const wrapW = $('scroll').clientWidth || 600;
+  const w = Math.max(wrapW, Math.ceil((dur + 1.5) * PPS));
+  const h = (hi - lo + 1) * ROW;
+  state.dpr = Math.min(window.devicePixelRatio || 1, 2, 16000 / w);
+  state.view = { lo, hi, w, h };
+  for (const [cv, cw] of [[$('roll'), w], [$('keys'), KEYW]]) {
+    cv.width = Math.round(cw * state.dpr);
+    cv.height = Math.round(h * state.dpr);
+    cv.style.width = `${cw}px`;
+    cv.style.height = `${h}px`;
+  }
+  $('strip').classList.toggle('is-empty', !notes.length);
+  draw();
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
+  else ctx.rect(x, y, w, h);
+}
+
+function draw() {
+  const { lo, hi, w, h } = state.view;
+  const dpr = state.dpr;
+  const ctx = $('roll').getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = COLOR.paper;
+  ctx.fillRect(0, 0, w, h);
+
+  for (let m = lo; m <= hi; m++) {
+    const y = (hi - m) * ROW;
+    if (isBlack(m)) {
+      ctx.fillStyle = COLOR.paperDark;
+      ctx.fillRect(0, y, w, ROW);
+    }
+    if (m % 12 === 0) {
+      ctx.fillStyle = 'rgba(13,43,51,0.28)';
+      ctx.fillRect(0, y + ROW - 1, w, 1);
+    }
+  }
+
+  const beat = 60 / state.bpm;
+  const off = ((state.origin % beat) + beat) % beat;
+  for (let t = off; t * PPS < w; t += beat) {
+    const idx = Math.round((t - state.origin) / beat);
+    const bar = ((idx % 4) + 4) % 4 === 0;
+    ctx.fillStyle = bar ? 'rgba(13,43,51,0.34)' : 'rgba(13,43,51,0.14)';
+    ctx.fillRect(Math.round(t * PPS), 0, bar ? 2 : 1, h);
+  }
+
+  state.notes.forEach((n, i) => {
+    const x = n.start * PPS;
+    const nw = Math.max(8, (n.end - n.start) * PPS - 1);
+    const y = (hi - n.midi) * ROW + 2;
+    roundRect(ctx, x, y, nw, ROW - 4, 6);
+    ctx.fillStyle = i === state.selected ? COLOR.coral : COLOR.sea;
+    ctx.fill();
+  });
+
+  drawKeys();
+}
+
+function drawKeys() {
+  const { lo, hi, h } = state.view;
+  const dpr = state.dpr;
+  const ctx = $('keys').getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, KEYW, h);
+  ctx.font = '700 10px "Zen Kaku Gothic New", sans-serif';
+  ctx.textBaseline = 'middle';
+  for (let m = lo; m <= hi; m++) {
+    const y = (hi - m) * ROW;
+    ctx.fillStyle = isBlack(m) ? COLOR.keyBlack : COLOR.keyWhite;
+    ctx.fillRect(0, y, isBlack(m) ? KEYW * 0.62 : KEYW, ROW - 1);
+    if (m % 12 === 0) {
+      ctx.fillStyle = COLOR.sea;
+      ctx.fillText(`C${Math.floor(m / 12) - 1}`, 8, y + ROW / 2);
+    }
+  }
+}
+
+// ------------------------------------------------------------------ ロールの編集
+
+const unit = () => 60 / state.bpm / readSettings().division;
+
+function snapTime(t) {
+  const u = unit();
+  let s = state.origin + Math.round((t - state.origin) / u) * u;
+  while (s < -1e-9) s += u;
+  return Math.max(0, s);
+}
+
+function pointer(e) {
+  const r = $('roll').getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+
+const midiAtY = (y) => state.view.hi - Math.floor(y / ROW);
+
+function hitTest(x, y) {
+  const m = midiAtY(y);
+  for (let i = state.notes.length - 1; i >= 0; i--) {
+    const n = state.notes[i];
+    if (n.midi === m && x >= n.start * PPS - 2 && x <= n.end * PPS + 2) return i;
+  }
+  return -1;
+}
+
+function onResizeEdge(i, x) {
+  const n = state.notes[i];
+  return (n.end - n.start) * PPS > 24 && x > n.end * PPS - 8;
+}
+
+function sortKeepingSelection() {
+  const sel = state.notes[state.selected];
+  state.notes.sort((a, b) => a.start - b.start);
+  state.selected = sel ? state.notes.indexOf(sel) : -1;
+}
+
+function afterEdit() {
+  layout();
+  updateInfo();
+  updateButtons();
+}
+
+function selectNote(i) {
+  state.selected = i;
+  draw();
+  updateButtons();
+}
+
+function previewNote(midi) {
+  try {
+    const ac = ensureAC();
+    state.preview ||= createMaster(ac);
+    scheduleNotes(ac, state.preview.input, [{ start: 0, end: 0.45, midi, velocity: 100 }], state.instrument, {
+      startAt: ac.currentTime + 0.01,
+      transpose: currentTranspose(),
+    });
+  } catch (err) {
+    console.warn(err);
+  }
+}
+
+let drag = null;
+
+function setupRoll() {
+  const cv = $('roll');
+  cv.tabIndex = 0;
+  cv.setAttribute('role', 'application');
+
+  cv.addEventListener('pointerdown', (e) => {
+    const { x, y } = pointer(e);
+    const i = hitTest(x, y);
+    if (i < 0) {
+      if (state.selected >= 0) selectNote(-1);
+      return;
+    }
+    const n = state.notes[i];
+    drag = {
+      note: n, x0: x, y0: y, orig: { start: n.start, end: n.end, midi: n.midi },
+      mode: onResizeEdge(i, x) ? 'resize' : 'move', moved: false,
+    };
+    cv.setPointerCapture(e.pointerId);
+    selectNote(i);
+    previewNote(n.midi);
+  });
+
+  cv.addEventListener('pointermove', (e) => {
+    const { x, y } = pointer(e);
+    if (!drag) {
+      const i = hitTest(x, y);
+      cv.style.cursor = i < 0 ? 'default' : onResizeEdge(i, x) ? 'ew-resize' : 'grab';
+      return;
+    }
+    const { note, orig } = drag;
+    const dt = (x - drag.x0) / PPS;
+    if (drag.mode === 'resize') {
+      note.end = Math.max(note.start + unit(), snapTime(orig.end + dt));
+    } else {
+      const s = snapTime(orig.start + dt);
+      note.start = s;
+      note.end = s + (orig.end - orig.start);
+      const midi = clamp(orig.midi - Math.round((y - drag.y0) / ROW), state.view.lo, state.view.hi);
+      if (midi !== note.midi) {
+        note.midi = midi;
+        previewNote(midi);
+      }
+    }
+    drag.moved = true;
+    draw();
+  });
+
+  const end = () => {
+    if (!drag) return;
+    const moved = drag.moved;
+    drag = null;
+    if (moved) {
+      sortKeepingSelection();
+      afterEdit();
+    }
+  };
+  cv.addEventListener('pointerup', end);
+  cv.addEventListener('pointercancel', end);
+
+  cv.addEventListener('dblclick', (e) => {
+    const { x, y } = pointer(e);
+    if (hitTest(x, y) >= 0 || !state.notes.length) return;
+    addNote(snapTime(x / PPS), midiAtY(y));
+  });
+
+  cv.addEventListener('keydown', (e) => {
+    if (state.selected < 0) return;
+    const n = state.notes[state.selected];
+    const u = unit();
+    if (e.key === 'Delete' || e.key === 'Backspace') deleteSelected();
+    else if (e.key === 'ArrowUp') shiftPitch(1);
+    else if (e.key === 'ArrowDown') shiftPitch(-1);
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      const d = e.key === 'ArrowLeft' ? -u : u;
+      if (n.start + d < 0) return e.preventDefault();
+      n.start += d;
+      n.end += d;
+      sortKeepingSelection();
+      afterEdit();
+    } else return;
+    e.preventDefault();
+  });
+}
+
+function addNote(start, midi) {
+  const note = { start, end: start + unit(), pitch: midi, midi: clamp(midi, 0, 127), velocity: 90 };
+  state.notes.push(note);
+  state.notes.sort((a, b) => a.start - b.start);
+  state.selected = state.notes.indexOf(note);
+  afterEdit();
+  previewNote(note.midi);
+}
+
+function shiftPitch(d) {
+  const n = state.notes[state.selected];
+  if (!n) return;
+  n.midi = clamp(n.midi + d, 0, 127);
+  afterEdit();
+  previewNote(n.midi);
+}
+
+function deleteSelected() {
+  if (state.selected < 0) return;
+  state.notes.splice(state.selected, 1);
+  state.selected = -1;
+  afterEdit();
+}
+
+// ------------------------------------------------------------------ 再生
+
+function stopPlayback() {
+  const p = state.player;
+  if (!p) return;
+  state.player = null;
+  cancelAnimationFrame(p.raf);
+  try {
+    p.stop();
+  } catch {
+    /* すでに止まっている */
+  }
+  $('playhead').classList.remove('on');
+  $('play').textContent = '再生';
+  $('play-orig').textContent = '元の鼻歌を聴く';
+  updateButtons();
+}
+
+function runPlayer(p) {
+  state.player = p;
+  $(p.kind === 'notes' ? 'play' : 'play-orig').textContent = '停止';
+  if (p.kind === 'notes') {
+    $('playhead').classList.add('on');
+    $('scroll').scrollLeft = 0;
+  }
+  const scroller = $('scroll');
+  const tick = () => {
+    if (state.player !== p) return;
+    const t = p.ac.currentTime - p.startAt;
+    if (t > p.duration) return stopPlayback();
+    if (p.kind === 'notes') {
+      const x = Math.max(0, t) * PPS;
+      $('playhead').style.transform = `translateX(${x}px)`;
+      if (x > scroller.scrollLeft + scroller.clientWidth * 0.85) scroller.scrollLeft = x - scroller.clientWidth * 0.15;
+    }
+    p.raf = requestAnimationFrame(tick);
+  };
+  p.raf = requestAnimationFrame(tick);
+  updateButtons();
+}
+
+function playNotes() {
+  if (state.player) return stopPlayback();
+  if (!state.notes.length) return;
+  const ac = ensureAC();
+  const master = createMaster(ac);
+  const startAt = ac.currentTime + 0.1;
+  const last = scheduleNotes(ac, master.input, state.notes, state.instrument, {
+    startAt, transpose: currentTranspose(),
+  });
+  runPlayer({ kind: 'notes', ac, startAt, duration: last + 0.8, stop: () => master.input.disconnect() });
+}
+
+function playOriginal() {
+  if (state.player) return stopPlayback();
+  if (!state.samples) return;
+  const ac = ensureAC();
+  const buf = ac.createBuffer(1, state.samples.length, state.sampleRate);
+  buf.copyToChannel(state.samples, 0);
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+  src.connect(ac.destination);
+  const startAt = ac.currentTime + 0.05;
+  src.start(startAt);
+  runPlayer({ kind: 'orig', ac, startAt, duration: buf.duration + 0.2, stop: () => src.stop() });
+}
+
+// ------------------------------------------------------------------ 書き出し
+
+async function exportWav() {
+  if (!state.notes.length) return;
+  state.busy = true;
+  updateButtons();
+  setStatus('WAV を書き出しています…');
+  try {
+    const buf = await renderToBuffer(state.notes, state.instrument, { transpose: currentTranspose() });
+    const wav = encodeWav([buf.getChannelData(0), buf.getChannelData(1)], buf.sampleRate);
+    download(new Blob([wav], { type: 'audio/wav' }), `humtone-${state.instrument}.wav`);
+    setStatus('WAV を保存しました。');
+  } catch (err) {
+    console.error(err);
+    setStatus('WAV の書き出しに失敗しました。ブラウザを変えて試してください。', 'error');
+  } finally {
+    state.busy = false;
+    updateButtons();
+  }
+}
+
+function exportMidi() {
+  if (!state.notes.length) return;
+  const bytes = notesToMidi(state.notes, {
+    bpm: state.bpm,
+    program: INSTRUMENTS[state.instrument].program,
+    transpose: currentTranspose(),
+  });
+  download(new Blob([bytes], { type: 'audio/midi' }), 'humtone.mid');
+  setStatus('MIDI を保存しました。音楽ソフトに読み込んで、好きな音色に変えられます。');
+}
+
+// ------------------------------------------------------------------ 入力ソース
+
+async function loadFile(file) {
+  if (!file) return;
+  stopPlayback();
+  setStatus('音声ファイルを読み込んでいます…');
+  try {
+    const ac = ensureAC();
+    const audio = await ac.decodeAudioData(await file.arrayBuffer());
+    const mono = new Float32Array(audio.length);
+    for (let c = 0; c < audio.numberOfChannels; c++) {
+      const d = audio.getChannelData(c);
+      for (let i = 0; i < d.length; i++) mono[i] += d[i] / audio.numberOfChannels;
+    }
+    const max = MAX_REC_SEC * audio.sampleRate;
+    await processRecording(mono.length > max ? mono.subarray(0, max) : mono, audio.sampleRate);
+  } catch (err) {
+    console.error(err);
+    setStatus('このファイルは読み込めませんでした。mp3、wav、m4a などの音声ファイルを選んでください。', 'error');
+  }
+}
+
+async function loadDemo() {
+  stopPlayback();
+  const sr = 44100;
+  await processRecording(synthHum(twinkle(0.5, 55), sr), sr);
+}
+
+// ------------------------------------------------------------------ 起動
+
+function init() {
+  buildControls();
+  setupRoll();
+
+  $('rec').addEventListener('click', () => (state.rec ? stopRecording() : startRecording()));
+  $('btn-demo').addEventListener('click', loadDemo);
+  $('file').addEventListener('change', (e) => {
+    loadFile(e.target.files[0]);
+    e.target.value = '';
+  });
+  $('play').addEventListener('click', playNotes);
+  $('play-orig').addEventListener('click', playOriginal);
+  $('note-up').addEventListener('click', () => shiftPitch(1));
+  $('note-down').addEventListener('click', () => shiftPitch(-1));
+  $('note-del').addEventListener('click', deleteSelected);
+  $('note-add').addEventListener('click', () => {
+    const last = state.notes.reduce((m, n) => Math.max(m, n.end), 0);
+    const pitch = state.notes[state.notes.length - 1]?.midi ?? 60;
+    addNote(snapTime(last), pitch);
+  });
+  $('dl-wav').addEventListener('click', exportWav);
+  $('dl-mid').addEventListener('click', exportMidi);
+
+  for (const id of ['scale', 'root', 'tuning', 'division', 'bpm']) $(id).addEventListener('change', rebuild);
+  $('strength').addEventListener('input', () => {
+    $('strength-out').textContent = `${$('strength').value}%`;
+    rebuild();
+  });
+  for (const id of ['octave', 'transpose']) $(id).addEventListener('change', updateInfo);
+
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(layout, 120);
+  });
+
+  layout();
+  updateButtons();
+}
+
+init();
+
+return {  };
+})();
+</script>
+</body>
+</html>
